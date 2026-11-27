@@ -1,28 +1,27 @@
 /**
  * Omnex Landing Page - Main JavaScript
- * Handles smooth scrolling, mobile navigation, and scroll effects
+ * Handles smooth scrolling, accessible mobile navigation, scroll reveal, and EmailJS form
  */
 
-(function() {
+(function () {
   'use strict';
 
   // ===================================
   // EmailJS Configuration
   // ===================================
-  // Get them from: https://dashboard.emailjs.com/
   const EMAILJS_CONFIG = {
-    serviceId: 'service_whj9hvl',      // e.g., 'service_abc123'
-    templateId: 'template_irfd2fc',    // e.g., 'template_xyz789'
-    publicKey: 'wHz_2PmRZNltQThkQ'       // e.g., 'abcdef123456'
+    serviceId: 'service_whj9hvl',
+    templateId: 'template_irfd2fc',
+    publicKey: 'wHz_2PmRZNltQThkQ'
   };
 
   // ===================================
   // Configuration
   // ===================================
   const CONFIG = {
-    scrollThreshold: 50,
-    animationDelay: 100,
-    smoothScrollOffset: 80
+    scrollThreshold: 24,
+    animationDelay: 80,
+    smoothScrollOffset: 76
   };
 
   // ===================================
@@ -34,6 +33,7 @@
     navList: document.getElementById('navList'),
     navLinks: document.querySelectorAll('.nav__link'),
     contactForm: document.getElementById('contactForm'),
+    formStatus: document.getElementById('formStatus'),
     scrollElements: document.querySelectorAll('.fade-in-up')
   };
 
@@ -41,9 +41,8 @@
   // Header Scroll Effect
   // ===================================
   function handleHeaderScroll() {
-    const scrollPosition = window.scrollY;
-
-    if (scrollPosition > CONFIG.scrollThreshold) {
+    if (!elements.header) return;
+    if (window.scrollY > CONFIG.scrollThreshold) {
       elements.header.classList.add('scrolled');
     } else {
       elements.header.classList.remove('scrolled');
@@ -53,21 +52,39 @@
   // ===================================
   // Mobile Navigation Toggle
   // ===================================
-  function toggleMobileNav() {
-    elements.navList.classList.toggle('active');
-    elements.mobileToggle.classList.toggle('active');
+  function setMobileNavState(isOpen, restoreFocus = false) {
+    if (!elements.navList || !elements.mobileToggle) return;
 
-    // Animate hamburger icon
+    elements.navList.classList.toggle('active', isOpen);
+    elements.mobileToggle.classList.toggle('active', isOpen);
+    elements.mobileToggle.setAttribute('aria-expanded', String(isOpen));
+    elements.mobileToggle.setAttribute(
+      'aria-label',
+      isOpen ? 'Fechar menu de navegação' : 'Abrir menu de navegação'
+    );
+
     const spans = elements.mobileToggle.querySelectorAll('span');
-    if (elements.mobileToggle.classList.contains('active')) {
-      spans[0].style.transform = 'rotate(45deg) translate(5px, 5px)';
-      spans[1].style.opacity = '0';
-      spans[2].style.transform = 'rotate(-45deg) translate(7px, -6px)';
-    } else {
-      spans[0].style.transform = 'none';
-      spans[1].style.opacity = '1';
-      spans[2].style.transform = 'none';
+    if (spans.length === 3) {
+      if (isOpen) {
+        spans[0].style.transform = 'rotate(45deg) translate(5px, 5px)';
+        spans[1].style.opacity = '0';
+        spans[2].style.transform = 'rotate(-45deg) translate(5px, -5px)';
+      } else {
+        spans[0].style.transform = 'none';
+        spans[1].style.opacity = '1';
+        spans[2].style.transform = 'none';
+      }
     }
+
+    if (!isOpen && restoreFocus) {
+      elements.mobileToggle.focus();
+    }
+  }
+
+  function toggleMobileNav() {
+    if (!elements.navList) return;
+    const isOpen = !elements.navList.classList.contains('active');
+    setMobileNavState(isOpen);
   }
 
   // ===================================
@@ -76,24 +93,25 @@
   function smoothScroll(e) {
     const href = this.getAttribute('href');
 
-    // Only handle internal anchor links
     if (href && href.startsWith('#')) {
-      e.preventDefault();
-
       const targetId = href.substring(1);
       const targetElement = document.getElementById(targetId);
 
       if (targetElement) {
-        const targetPosition = targetElement.offsetTop - CONFIG.smoothScrollOffset;
+        e.preventDefault();
+        const prefersReducedMotion = window.matchMedia(
+          '(prefers-reduced-motion: reduce)'
+        ).matches;
+        const targetPosition =
+          targetElement.offsetTop - CONFIG.smoothScrollOffset;
 
         window.scrollTo({
           top: targetPosition,
-          behavior: 'smooth'
+          behavior: prefersReducedMotion ? 'auto' : 'smooth'
         });
 
-        // Close mobile menu if open
-        if (elements.navList.classList.contains('active')) {
-          toggleMobileNav();
+        if (elements.navList && elements.navList.classList.contains('active')) {
+          setMobileNavState(false);
         }
       }
     }
@@ -103,30 +121,89 @@
   // Intersection Observer for Animations
   // ===================================
   function setupScrollAnimations() {
-    const observerOptions = {
-      threshold: 0.1,
-      rootMargin: '0px 0px -50px 0px'
-    };
+    if (!elements.scrollElements.length) return;
 
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry, index) => {
-        if (entry.isIntersecting) {
-          setTimeout(() => {
-            entry.target.style.opacity = '1';
-            entry.target.style.transform = 'translateY(0)';
-          }, index * CONFIG.animationDelay);
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
 
-          observer.unobserve(entry.target);
-        }
-      });
-    }, observerOptions);
+    if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry, index) => {
+          if (entry.isIntersecting) {
+            setTimeout(() => {
+              entry.target.style.opacity = '1';
+              entry.target.style.transform = 'translateY(0)';
+            }, index * CONFIG.animationDelay);
+
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      {
+        threshold: 0.1,
+        rootMargin: '0px 0px -40px 0px'
+      }
+    );
 
     elements.scrollElements.forEach((element) => {
       element.style.opacity = '0';
-      element.style.transform = 'translateY(30px)';
-      element.style.transition = 'opacity 0.8s ease-out, transform 0.8s ease-out';
+      element.style.transform = 'translateY(20px)';
+      element.style.transition =
+        'opacity 0.55s ease-out, transform 0.55s ease-out';
       observer.observe(element);
     });
+  }
+
+  // ===================================
+  // Form Status & Notifications
+  // ===================================
+  function setFormStatus(message, type) {
+    if (!elements.formStatus) return;
+    elements.formStatus.textContent = message;
+    elements.formStatus.className = 'form__status';
+    if (type) {
+      elements.formStatus.classList.add(`form__status--${type}`);
+    }
+  }
+
+  function showNotification(message, type = 'info') {
+    setFormStatus(message, type);
+
+    const existingNotification = document.querySelector('.notification');
+    if (existingNotification) {
+      existingNotification.remove();
+    }
+
+    const notification = document.createElement('div');
+    notification.className = `notification notification--${type}`;
+    notification.setAttribute('role', 'status');
+    notification.setAttribute('aria-live', 'polite');
+    notification.textContent = message;
+    notification.style.cssText = `
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 14px 20px;
+      background-color: ${type === 'success' ? '#047857' : type === 'error' ? '#b91c1c' : '#0066cc'};
+      color: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0, 31, 63, 0.25);
+      z-index: 9999;
+      max-width: 380px;
+      font-size: 14px;
+      line-height: 1.5;
+    `;
+
+    document.body.appendChild(notification);
+
+    setTimeout(() => {
+      notification.remove();
+    }, 5000);
   }
 
   // ===================================
@@ -135,147 +212,85 @@
   function handleFormSubmit(e) {
     e.preventDefault();
 
-    // Get form data
     const formData = new FormData(elements.contactForm);
     const data = Object.fromEntries(formData);
 
-    // Basic validation
-    if (!data.name || !data.email || !data.message) {
-      showNotification('Por favor, preencha todos os campos obrigatórios.', 'error');
+    const name = (data.name || '').trim();
+    const email = (data.email || '').trim();
+    const company = (data.company || '').trim();
+    const message = (data.message || '').trim();
+
+    if (!name || !email || !message) {
+      showNotification(
+        'Por favor, preencha nome, e-mail e mensagem.',
+        'error'
+      );
       return;
     }
 
-    // Email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(data.email)) {
+    if (!emailRegex.test(email)) {
       showNotification('Por favor, insira um e-mail válido.', 'error');
       return;
     }
 
-    // Check if EmailJS is configured
-    if (EMAILJS_CONFIG.serviceId === 'YOUR_SERVICE_ID') {
-      console.warn('EmailJS not configured. Form data:', data);
-      showNotification('Configuração de email pendente. Por favor, tente novamente mais tarde.', 'error');
+    if (typeof emailjs === 'undefined') {
+      showNotification(
+        'Serviço de envio indisponível no momento. Escreva diretamente para comercial@omnexmt.com.br.',
+        'error'
+      );
       return;
     }
 
-    // Get submit button and show loading state
-    const submitButton = elements.contactForm.querySelector('button[type="submit"]');
+    const submitButton = elements.contactForm.querySelector(
+      'button[type="submit"]'
+    );
     const originalButtonText = submitButton.textContent;
     submitButton.disabled = true;
     submitButton.textContent = 'Enviando...';
-    submitButton.style.opacity = '0.7';
-    submitButton.style.cursor = 'not-allowed';
 
-    // Disable form inputs
-    const formInputs = elements.contactForm.querySelectorAll('input, textarea');
-    formInputs.forEach(input => input.disabled = true);
-
-    // Send email via EmailJS
-    emailjs.send(
-      EMAILJS_CONFIG.serviceId,
-      EMAILJS_CONFIG.templateId,
-      {
-        from_name: data.name,
-        from_email: data.email,
-        company: data.company || 'Não informado',
-        message: data.message,
-        to_email: 'comercial@omnexmt.com.br'
-      },
-      EMAILJS_CONFIG.publicKey
-    )
-    .then(() => {
-      // Success
-      showNotification('Mensagem enviada com sucesso! Entraremos em contato em breve.', 'success');
-      elements.contactForm.reset();
-    })
-    .catch((error) => {
-      // Error
-      console.error('EmailJS error:', error);
-      showNotification('Erro ao enviar mensagem. Por favor, tente novamente ou entre em contato por telefone.', 'error');
-    })
-    .finally(() => {
-      // Reset button state
-      submitButton.disabled = false;
-      submitButton.textContent = originalButtonText;
-      submitButton.style.opacity = '1';
-      submitButton.style.cursor = 'pointer';
-
-      // Re-enable form inputs
-      formInputs.forEach(input => input.disabled = false);
+    const formInputs = elements.contactForm.querySelectorAll(
+      'input, textarea'
+    );
+    formInputs.forEach((input) => {
+      input.disabled = true;
     });
-  }
+    setFormStatus('', '');
 
-  // ===================================
-  // Notification System
-  // ===================================
-  function showNotification(message, type = 'info') {
-    // Remove existing notification if any
-    const existingNotification = document.querySelector('.notification');
-    if (existingNotification) {
-      existingNotification.remove();
-    }
-
-    // Create notification element
-    const notification = document.createElement('div');
-    notification.className = `notification notification--${type}`;
-    notification.textContent = message;
-    notification.style.cssText = `
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      padding: 16px 24px;
-      background-color: ${type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#3b82f6'};
-      color: white;
-      border-radius: 8px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-      z-index: 9999;
-      animation: slideInRight 0.3s ease-out;
-      max-width: 400px;
-      font-size: 14px;
-      line-height: 1.5;
-    `;
-
-    document.body.appendChild(notification);
-
-    // Auto-remove after 5 seconds
-    setTimeout(() => {
-      notification.style.animation = 'slideOutRight 0.3s ease-out';
-      setTimeout(() => {
-        notification.remove();
-      }, 300);
-    }, 5000);
-  }
-
-  // ===================================
-  // Add CSS Animations for Notifications
-  // ===================================
-  function addNotificationStyles() {
-    const style = document.createElement('style');
-    style.textContent = `
-      @keyframes slideInRight {
-        from {
-          transform: translateX(400px);
-          opacity: 0;
-        }
-        to {
-          transform: translateX(0);
-          opacity: 1;
-        }
-      }
-
-      @keyframes slideOutRight {
-        from {
-          transform: translateX(0);
-          opacity: 1;
-        }
-        to {
-          transform: translateX(400px);
-          opacity: 0;
-        }
-      }
-    `;
-    document.head.appendChild(style);
+    emailjs
+      .send(
+        EMAILJS_CONFIG.serviceId,
+        EMAILJS_CONFIG.templateId,
+        {
+          from_name: name,
+          from_email: email,
+          company: company || 'Não informado',
+          message: message,
+          to_email: 'comercial@omnexmt.com.br'
+        },
+        EMAILJS_CONFIG.publicKey
+      )
+      .then(() => {
+        showNotification(
+          'Mensagem enviada com sucesso! Retornaremos em breve.',
+          'success'
+        );
+        elements.contactForm.reset();
+      })
+      .catch((error) => {
+        console.error('EmailJS error:', error);
+        showNotification(
+          'Não foi possível enviar agora. Tente novamente ou escreva para comercial@omnexmt.com.br.',
+          'error'
+        );
+      })
+      .finally(() => {
+        submitButton.disabled = false;
+        submitButton.textContent = originalButtonText;
+        formInputs.forEach((input) => {
+          input.disabled = false;
+        });
+      });
   }
 
   // ===================================
@@ -283,15 +298,18 @@
   // ===================================
   function updateActiveNavLink() {
     const sections = document.querySelectorAll('section[id]');
-    const scrollPosition = window.scrollY + 100;
+    const scrollPosition = window.scrollY + 120;
 
-    sections.forEach(section => {
+    sections.forEach((section) => {
       const sectionTop = section.offsetTop;
       const sectionHeight = section.offsetHeight;
       const sectionId = section.getAttribute('id');
 
-      if (scrollPosition >= sectionTop && scrollPosition < sectionTop + sectionHeight) {
-        elements.navLinks.forEach(link => {
+      if (
+        scrollPosition >= sectionTop &&
+        scrollPosition < sectionTop + sectionHeight
+      ) {
+        elements.navLinks.forEach((link) => {
           link.classList.remove('active');
           if (link.getAttribute('href') === `#${sectionId}`) {
             link.classList.add('active');
@@ -302,7 +320,7 @@
   }
 
   // ===================================
-  // Throttle Function for Performance
+  // Throttle Helper
   // ===================================
   function throttle(func, wait) {
     let timeout;
@@ -320,78 +338,75 @@
   // Event Listeners
   // ===================================
   function initEventListeners() {
-    // Scroll events (throttled for performance)
-    window.addEventListener('scroll', throttle(() => {
-      handleHeaderScroll();
-      updateActiveNavLink();
-    }, 100));
+    window.addEventListener(
+      'scroll',
+      throttle(() => {
+        handleHeaderScroll();
+        updateActiveNavLink();
+      }, 100)
+    );
 
-    // Mobile navigation toggle
     if (elements.mobileToggle) {
       elements.mobileToggle.addEventListener('click', toggleMobileNav);
     }
 
-    // Smooth scrolling for navigation links
-    elements.navLinks.forEach(link => {
-      link.addEventListener('click', smoothScroll);
+    document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+      anchor.addEventListener('click', smoothScroll);
     });
 
-    // All buttons with smooth scroll
-    const scrollButtons = document.querySelectorAll('a[href^="#"]');
-    scrollButtons.forEach(button => {
-      button.addEventListener('click', smoothScroll);
-    });
-
-    // Contact form submission
     if (elements.contactForm) {
       elements.contactForm.addEventListener('submit', handleFormSubmit);
     }
 
-    // Close mobile menu when clicking outside
     document.addEventListener('click', (e) => {
-      if (elements.navList.classList.contains('active') &&
-          !elements.navList.contains(e.target) &&
-          !elements.mobileToggle.contains(e.target)) {
-        toggleMobileNav();
+      if (
+        elements.navList &&
+        elements.mobileToggle &&
+        elements.navList.classList.contains('active') &&
+        !elements.navList.contains(e.target) &&
+        !elements.mobileToggle.contains(e.target)
+      ) {
+        setMobileNavState(false);
       }
     });
 
-    // Handle window resize
-    window.addEventListener('resize', throttle(() => {
-      // Close mobile menu on desktop
-      if (window.innerWidth > 768 && elements.navList.classList.contains('active')) {
-        toggleMobileNav();
+    document.addEventListener('keydown', (e) => {
+      if (
+        e.key === 'Escape' &&
+        elements.navList &&
+        elements.navList.classList.contains('active')
+      ) {
+        setMobileNavState(false, true);
       }
-    }, 250));
+    });
+
+    window.addEventListener(
+      'resize',
+      throttle(() => {
+        if (
+          window.innerWidth > 768 &&
+          elements.navList &&
+          elements.navList.classList.contains('active')
+        ) {
+          setMobileNavState(false);
+        }
+      }, 250)
+    );
   }
 
   // ===================================
   // Initialize
   // ===================================
   function init() {
-    // Add notification styles
-    addNotificationStyles();
-
-    // Setup scroll animations
     setupScrollAnimations();
-
-    // Initialize event listeners
     initEventListeners();
-
-    // Initial header state
     handleHeaderScroll();
-
-    // Log initialization
-    console.log('Omnex Landing Page initialized successfully');
+    updateActiveNavLink();
   }
 
-  // ===================================
-  // Start when DOM is ready
-  // ===================================
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {
     init();
   }
-
 })();

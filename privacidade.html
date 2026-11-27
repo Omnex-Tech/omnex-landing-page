@@ -11,24 +11,37 @@
     <link rel="canonical" href="https://omnexmt.com.br/privacidade.html" />
     <title>Política de privacidade | Omnex</title>
     <link rel="icon" type="image/png" href="images/omnex-icon.png" />
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Plus+Jakarta+Sans:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+
     <link rel="stylesheet" href="css/reset.css" />
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
+    <a href="#main" class="skip-link">Pular para o conteúdo principal</a>
+
     <header class="header scrolled" id="header">
-      <div class="header__content">
-        <a href="index.html" class="header__logo-link">
+      <div class="container header__content">
+        <a href="index.html" class="header__logo-link" aria-label="Omnex — Voltar ao início">
           <img
             src="images/omnex-blue.png"
-            alt="Omnex Logo"
+            alt="Omnex"
             class="header__logo"
+            width="120"
+            height="80"
           />
         </a>
         <a href="index.html" class="btn btn--primary">Voltar ao site</a>
       </div>
     </header>
 
-    <main class="legal">
+    <main id="main" class="legal">
       <div class="container">
         <article class="legal__content">
           <h1>Política de privacidade</h1>
@@ -115,8 +128,7 @@
             <li>
               Envie um e-mail para
               <a href="mailto:adm@omnexmt.com.br">adm@omnexmt.com.br</a> com o
-              assunto "Exclusão de dados", ou uma mensagem pelo WhatsApp
-              <a href="https://wa.me/556592837834" target="_blank" rel="noopener noreferrer">(65) 9283-7834</a>.
+              assunto "Exclusão de dados".
             </li>
             <li>
               Informe o seu nome e o número de telefone ou e-mail usado. Se os
@@ -131,8 +143,7 @@
 
           <h2>Contato</h2>
           <p>
-            Dúvidas sobre esta política: <a href="mailto:adm@omnexmt.com.br">adm@omnexmt.com.br</a>
-            ou (65) 9283-7834.
+            Dúvidas sobre esta política: <a href="mailto:adm@omnexmt.com.br">adm@omnexmt.com.br</a>.
           </p>
         </article>
       </div>
@@ -140,22 +151,50 @@
 
     <footer class="footer">
       <div class="container">
-        <div class="footer__content">
-          <img
-            src="images/omnex-logo-white-text.png"
-            alt="Omnex Logo"
-            class="footer__logo"
-            loading="lazy"
-          />
-          <address class="footer__company">
-            <strong>OMNEX LTDA</strong> · CNPJ 36.539.729/0001-88<br />
-            Cuiabá-MT, Brasil<br />
-            <a href="tel:+556592837834">(65) 9283-7834</a> ·
-            <a href="mailto:adm@omnexmt.com.br">adm@omnexmt.com.br</a>
-          </address>
+        <div class="footer__grid">
+          <div class="footer__brand">
+            <img
+              src="images/omnex-logo-white-text.png"
+              alt="Omnex"
+              class="footer__logo"
+              loading="lazy"
+            />
+            <p class="footer__summary">
+              Engenharia de software, painéis de dados, agentes de IA e
+              integrações entre sistemas para operações empresariais.
+            </p>
+            <p class="footer__legal-id">OMNEX LTDA · CNPJ 36.539.729/0001-88</p>
+          </div>
+
+          <nav class="footer__col" aria-label="Navegação do rodapé">
+            <h2 class="footer__heading">Navegação</h2>
+            <ul class="footer__list">
+              <li><a href="index.html#home">Início</a></li>
+              <li><a href="index.html#solutions">Soluções</a></li>
+              <li><a href="index.html#process">Método</a></li>
+              <li><a href="index.html#about">Sobre</a></li>
+              <li><a href="index.html#contact">Contato</a></li>
+            </ul>
+          </nav>
+
+          <div class="footer__col">
+            <h2 class="footer__heading">Institucional</h2>
+            <ul class="footer__list">
+              <li>
+                <a href="mailto:comercial@omnexmt.com.br">comercial@omnexmt.com.br</a>
+              </li>
+              <li><span>Cuiabá-MT, Brasil</span></li>
+              <li><a href="privacidade.html">Política de privacidade</a></li>
+              <li>
+                <a href="privacidade.html#exclusao-de-dados">Exclusão de dados</a>
+              </li>
+            </ul>
+          </div>
         </div>
+
         <div class="footer__bottom">
-          <p>&copy; 2025 Omnex. Todos os direitos reservados.</p>
+          <p>&copy; 2026 Omnex. Todos os direitos reservados.</p>
+          <p>Conectando soluções, transformando negócios.</p>
         </div>
       </div>
     </footer>
